@@ -54,6 +54,31 @@ Use a comma-separated harness list if you use more than one agent surface:
 brigade operator quickstart --target ./my-repo --harnesses codex,claude,opencode,antigravity,pi,cursor,aider,goose,continue,copilot,qwen,kimi,adal,openhands,grok,amp,crush --dry-run
 ```
 
+On Windows PowerShell with a development install (`python -m venv .venv`, `.\.venv\Scripts\Activate.ps1`, `pip install -e ".[dev]"`), you can preview against a disposable Git repo whose path contains a space by quoting the target:
+
+```powershell
+$target = Join-Path $env:TEMP "brigade quickstart test"
+git init "$target" | Out-Null
+$report = brigade operator quickstart --target "$target" --harnesses codex --dry-run --json | ConvertFrom-Json
+[PSCustomObject]@{
+  dry_run     = $report.dry_run
+  status      = $report.status
+  has_brigade = Test-Path (Join-Path "$target" ".brigade")
+  has_codex   = Test-Path (Join-Path "$target" ".codex")
+}
+Remove-Item -Recurse -Force "$target"
+```
+
+Expected preview summary (`dry_run: true`, `status: ok`, and neither directory created):
+
+```text
+dry_run status has_brigade has_codex
+------- ------ ----------- ---------
+   True ok           False     False
+```
+
+In raw JSON (`--json`), `"dry_run": true` and `"status": "ok"` appear at the top level and no `.brigade` or `.codex` folder is written to disk.
+
 If the target already has a homegrown operator setup with scripts, handoff folders, crons, or process managers, inspect it first:
 
 ```bash
