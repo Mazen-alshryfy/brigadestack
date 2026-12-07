@@ -1345,7 +1345,25 @@ Task ledger commands:
 - `brigade work task edge remove --id <edge-id>` removes one edge by id, or pass `--type`, `--source`, and `--target` to match endpoints.
 - Direct and transitive cycles on readiness-affecting edges (`blocks` and `parent-child`) are rejected at edge-add and graph-apply time with machine-readable `dependency_cycle` reason and cycle node lists. Mixed edge-type cycles (for example `parent-child` plus `blocks`) use the same detection. `discovered-from` never participates in cycle detection.
 - `brigade work task plan <task-id>` shows the task metadata, acceptance checklist, template guidance, and suggested run command. Add `--write` to persist a plan artifact (plan.md plus a JSON receipt under `.brigade/work/plans/`) capturing assumptions, acceptance, risks, steps, optional decision checkpoints, and the next safe command; `--meta` writes a plan-for-the-plan that stops before the deliverable; `--step` captures steps; and `--from-research <run-id>` attaches a research run report as quarantined untrusted-web evidence. Optional decision checkpoints use `--decision <id> --decision-prompt "..." --option ...` to declare choices and `--resolve-decision <id> --selected ... --rationale ... --evidence-ref ...` to record the selected option, rationale, and receipt/evidence reference. `--evidence-ref` is an opaque receipt path or external evidence id (stored as written; BrigadeStack does not require a local file). Absent `decisions` on legacy receipts remains valid; a present non-list `decisions` value or malformed entry fails closed (exit 2) instead of being dropped. Unresolved checkpoints block plan `--accept`, `work claim`, and `work task done` so dependent work cannot begin without an evidence-backed choice.
-- `brigade work plans` lists persisted plan artifacts.
+- `brigade work plans [--target .] [--limit N] [--json]` lists persisted plan artifacts sorted newest first by `(updated_at, task_id)`. An empty workspace (or `--limit 0`) returns `[]` under `--json` and prints `no plan artifacts` in text mode. To fetch only the most recently updated plan:
+
+  ```bash
+  brigade work plans --target ./example-repo --limit 1 --json
+  ```
+
+  For example, if `.brigade/work/plans/` holds `plan-alpha` (`updated_at: "2026-01-01T00:00:00Z"`) and `plan-beta` (`updated_at: "2026-01-02T00:00:00Z"`), `--limit 1` returns only `plan-beta`:
+
+  ```json
+  [
+    {
+      "kind": "plan",
+      "path": ".brigade/work/plans/plan-beta.md",
+      "status": "draft",
+      "task_id": "plan-beta",
+      "updated_at": "2026-01-02T00:00:00Z"
+    }
+  ]
+  ```
 - `brigade work plan-promote <task-id> --as template|rule|skill` writes a local DRAFT proposal under `.brigade/work/plan-proposals/` from an accepted plan, and never installs templates, rules, or skills; `brigade work plan-proposals` lists them.
 - `brigade learn skill-candidates --source security-scan` detects repeated local learning evidence that may deserve a reusable skill, and `brigade learn propose-skill <candidate-id> --dry-run` previews the generated source before writing. Without `--dry-run`, `propose-skill` writes an unreviewed generated skill source plus a normal `.brigade/skills/inbox/` proposal. It does not import, accept, install, or publish the skill.
 - `brigade work task done <task-id>` closes queued work and reconciles the task footprint by joining the latest verify receipt's `code_graph_delta` / `graphtrail_delta`.
