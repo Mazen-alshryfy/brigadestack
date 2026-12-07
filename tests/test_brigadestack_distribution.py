@@ -461,6 +461,21 @@ def test_npm_compat_launcher_resolves_brigadestack_not_itself():
     assert "@escoffier-labs/brigade/launcher.cjs" not in launcher
 
 
+def _assert_release_version_docs_match(expected_version: str, quickstart_text: str, overview_text: str) -> None:
+    assert "npm install --global brigadestack@latest" in quickstart_text
+    quickstart_example = re.search(r"for example `brigade ([^`]+)`", quickstart_text)
+    assert quickstart_example is not None
+    assert quickstart_example.group(1) == expected_version
+
+    overview_stable = re.search(r"^\|\s*Stable release\s*\|\s*v?([0-9]+\.[0-9]+\.[0-9]+[^\s|]*)", overview_text, re.M)
+    assert overview_stable is not None
+    assert overview_stable.group(1) == expected_version
+
+    overview_preview = re.search(r"^\|\s*Preview line\s*\|\s*([^\n]+)", overview_text, re.M)
+    assert overview_preview is not None
+    assert "update-channels.md" in overview_preview.group(1)
+
+
 def test_npm_launcher_first_run_pin_matches_expected_output():
     walkthrough = (ROOT / "docs/first-10-minutes.md").read_text()
     install_version = re.search(r"npm install --global brigadestack@([^\s`]+)", walkthrough)
@@ -468,6 +483,27 @@ def test_npm_launcher_first_run_pin_matches_expected_output():
     assert install_version is not None
     assert output_version is not None
     assert install_version.group(1) == output_version.group(1)
+
+    release_version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    _assert_release_version_docs_match(
+        release_version,
+        (ROOT / "QUICKSTART.md").read_text(encoding="utf-8"),
+        (ROOT / "docs/overview.md").read_text(encoding="utf-8"),
+    )
+
+
+def test_release_version_doc_check_rejects_stale_versions():
+    release_version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    quickstart = (ROOT / "QUICKSTART.md").read_text(encoding="utf-8")
+    overview = (ROOT / "docs/overview.md").read_text(encoding="utf-8")
+
+    stale_quickstart = quickstart.replace(f"for example `brigade {release_version}`", "for example `brigade 0.31.0`")
+    with pytest.raises(AssertionError):
+        _assert_release_version_docs_match(release_version, stale_quickstart, overview)
+
+    stale_overview = overview.replace(f"v{release_version}", "v0.31.0", 1)
+    with pytest.raises(AssertionError):
+        _assert_release_version_docs_match(release_version, quickstart, stale_overview)
 
 
 def test_npm_launcher_contracts():

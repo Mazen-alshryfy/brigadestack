@@ -10,8 +10,8 @@ The full tour: every component, diagram, and workflow. The [README](../README.md
 | Website | [brigade.tools](https://brigade.tools) |
 | PyPI | [`brigadestack`](https://pypi.org/project/brigadestack/), with `brigade-cli` as the same code under the old name |
 | Command | `brigade` |
-| Stable release | v0.31.0 (`brigade-cli` on PyPI, `@escoffier-labs/brigade` on npm). From 0.32.0 the real packages are `brigadestack` on both, `brigade-cli` is the same code under the old name, and `@escoffier-labs/brigade` is a compatibility package |
-| Preview line | 0.32 beta (`0.32.0.devYYYYMMDD` wheels) |
+| Stable release | v0.36.1 (`brigadestack` on both [npm](https://www.npmjs.com/package/brigadestack) and [PyPI](https://pypi.org/project/brigadestack/); `brigade-cli` is the same code under the old PyPI name, and `@escoffier-labs/brigade` is a compatibility package) |
+| Preview line | Daily pre-release wheels via the `beta` channel — see the [update-channel guide](update-channels.md) |
 
 This BrigadeStack is the AI-agent operator CLI from Escoffier Labs. It is not the archived CNCF/Microsoft Kubernetes Brigade, Spinabot Brigade, or the 2017 Python package that became Nornir.
 
