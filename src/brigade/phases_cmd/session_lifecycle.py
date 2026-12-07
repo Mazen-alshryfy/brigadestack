@@ -560,6 +560,9 @@ def session_recovery_note(
 def session_recovery_note_list(
     *, target: Path, session_id: str | None = None, limit: int = 20, json_output: bool = False
 ) -> int:
+    if limit < 0:
+        print("error: --limit must be non-negative", file=sys.stderr)
+        return 2
     target = target.expanduser().resolve()
     notes = list(reversed(constants._read_session_recovery_notes(target)))
     if session_id:

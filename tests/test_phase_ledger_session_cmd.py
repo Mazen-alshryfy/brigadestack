@@ -1537,6 +1537,108 @@ def test_phase_session_recovery_notes_are_reviewable(tmp_path, capsys):
     )
 
 
+def _start_session_with_recovery_notes(tmp_path, capsys, monkeypatch, summaries):
+    assert (
+        cli.main(
+            [
+                "work",
+                "phases",
+                "plan",
+                "--target",
+                str(tmp_path),
+                "--range",
+                "231-232",
+                "--title",
+                "Recovery",
+                "--goal",
+                "afk",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert (
+        cli.main(
+            [
+                "work",
+                "phases",
+                "session",
+                "start",
+                "--target",
+                str(tmp_path),
+                "--range",
+                "231-232",
+                "--goal",
+                "recovery session",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    session = json.loads(capsys.readouterr().out)
+    note_ids = []
+    for index, summary in enumerate(summaries):
+        created_at = datetime(2026, 1, 2, tzinfo=timezone.utc) + timedelta(seconds=index)
+        monkeypatch.setattr(phases_cmd.session_lifecycle, "_now", lambda value=created_at: value)
+        assert (
+            cli.main(
+                [
+                    "work",
+                    "phases",
+                    "session",
+                    "recovery-note",
+                    session["session_id"],
+                    "--target",
+                    str(tmp_path),
+                    "--summary",
+                    summary,
+                    "--json",
+                ]
+            )
+            == 0
+        )
+        note_ids.append(json.loads(capsys.readouterr().out)["note_id"])
+    return session, note_ids
+
+
+def test_phase_session_recovery_notes_list_rejects_negative_limit(tmp_path, capsys, monkeypatch):
+    session, _note_ids = _start_session_with_recovery_notes(
+        tmp_path, capsys, monkeypatch, ["First recovery note.", "Second recovery note."]
+    )
+    args = ["work", "phases", "session", "recovery-notes", "list", "--target", str(tmp_path), "--limit", "-1"]
+
+    for flags in ([], ["--json"], ["--session", session["session_id"], "--json"]):
+        assert cli.main(args + flags) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert "--limit" in captured.err
+
+
+def test_phase_session_recovery_notes_list_zero_and_positive_limits(tmp_path, capsys, monkeypatch):
+    session, note_ids = _start_session_with_recovery_notes(
+        tmp_path, capsys, monkeypatch, ["First recovery note.", "Second recovery note."]
+    )
+    args = ["work", "phases", "session", "recovery-notes", "list", "--target", str(tmp_path), "--json"]
+
+    assert cli.main(args + ["--limit", "0"]) == 0
+    assert json.loads(capsys.readouterr().out)["notes"] == []
+
+    assert cli.main(args + ["--limit", "1"]) == 0
+    newest = json.loads(capsys.readouterr().out)
+    assert [item["note_id"] for item in newest["notes"]] == [note_ids[-1]]
+
+    assert cli.main(args + ["--limit", "1", "--session", session["session_id"]]) == 0
+    filtered = json.loads(capsys.readouterr().out)
+    assert filtered["session_id"] == session["session_id"]
+    assert [item["note_id"] for item in filtered["notes"]] == [note_ids[-1]]
+
+    assert cli.main(args + ["--limit", "5"]) == 0
+    listed = json.loads(capsys.readouterr().out)
+    assert listed["note_count"] == 2
+    assert [item["note_id"] for item in listed["notes"]] == [note_ids[-1], note_ids[0]]
+
+
 def test_phase_session_protocol_guides_safe_wrapper_resume(tmp_path, capsys):
     assert (
         cli.main(
