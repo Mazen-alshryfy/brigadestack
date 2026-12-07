@@ -159,7 +159,7 @@ Closeouts can be `reviewed`, `deferred`, `blocked`, or `archived`. Each record s
 .brigade/work/phases/reports/
 ```
 
-Each report includes `PHASE_REPORT.md` and `PHASE_EVIDENCE.json` with range status, doctor checks, record summaries, and suggested next commands.
+Each report includes `PHASE_REPORT.md` and `PHASE_EVIDENCE.json` with range status, doctor checks, record summaries, and suggested next commands. `brigade work phases report list` lists saved report bundles newest first; a `--limit` of `0` returns no reports, while negative `--limit` values are rejected with an error on stderr and exit code `2`.
 
 `brigade work phases report closeout <report-id|latest>` writes `CLOSEOUT.json` into the local report bundle with `reviewed`, `deferred`, `superseded`, or `archived` status. Report closeouts are local review metadata only.
 

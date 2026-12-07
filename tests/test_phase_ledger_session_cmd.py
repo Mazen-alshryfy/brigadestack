@@ -3200,3 +3200,50 @@ def test_phase_session_checkpoints_list_zero_and_positive_limits(tmp_path, capsy
 
     assert cli.main(args + ["--limit", "5"]) == 0
     assert json.loads(capsys.readouterr().out)["checkpoint_count"] == 2
+
+
+def _write_phase_report_bundles(tmp_path):
+    reports_root = tmp_path / ".brigade" / "work" / "phases" / "reports"
+    for report_id in ("report-01", "report-02"):
+        bundle_dir = reports_root / report_id
+        bundle_dir.mkdir(parents=True, exist_ok=True)
+        (bundle_dir / "PHASE_EVIDENCE.json").write_text(
+            json.dumps(
+                {
+                    "report_id": report_id,
+                    "created_at": "2026-12-01T00:00:00Z",
+                    "phase_range": "1-2",
+                    "record_count": 2,
+                    "doctor": {"issue_count": 0},
+                }
+            ),
+            encoding="utf-8",
+        )
+
+
+def test_phase_report_list_rejects_negative_limit(tmp_path, capsys):
+    _write_phase_report_bundles(tmp_path)
+    args = ["work", "phases", "report", "list", "--target", str(tmp_path), "--limit", "-1"]
+
+    for flags in ([], ["--json"]):
+        assert cli.main(args + flags) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert "--limit" in captured.err
+
+
+def test_phase_report_list_zero_and_positive_limits(tmp_path, capsys):
+    _write_phase_report_bundles(tmp_path)
+    args = ["work", "phases", "report", "list", "--target", str(tmp_path), "--json"]
+
+    assert cli.main(args + ["--limit", "0"]) == 0
+    assert json.loads(capsys.readouterr().out)["reports"] == []
+
+    assert cli.main(args + ["--limit", "1"]) == 0
+    newest = json.loads(capsys.readouterr().out)
+    assert [item["report_id"] for item in newest["reports"]] == ["report-02"]
+
+    assert cli.main(args + ["--limit", "5"]) == 0
+    listed = json.loads(capsys.readouterr().out)
+    assert listed["report_count"] == 2
+    assert [item["report_id"] for item in listed["reports"]] == ["report-02", "report-01"]
