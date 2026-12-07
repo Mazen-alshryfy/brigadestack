@@ -763,6 +763,68 @@ def test_learning_replay_export_rejects_negative_counts_before_writing(tmp_path,
     assert not (tmp_path / ".brigade" / "learn" / "replays").exists()
 
 
+def test_learning_replay_export_distinguishes_zero_and_omitted_after_count(tmp_path, capsys):
+    assert (
+        cli.main(
+            [
+                "learn",
+                "replay",
+                "export",
+                "scenario-zero-after",
+                "--target",
+                str(tmp_path),
+                "--before-summary",
+                "before run",
+                "--after-summary",
+                "after run with zero candidates",
+                "--before-count",
+                "1",
+                "--after-count",
+                "0",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    zero_export = json.loads(capsys.readouterr().out)
+    assert zero_export["after"]["candidate_count"] == 0
+
+    assert (
+        cli.main(
+            [
+                "learn",
+                "replay",
+                "export",
+                "scenario-omitted-after",
+                "--target",
+                str(tmp_path),
+                "--before-summary",
+                "before run",
+                "--after-summary",
+                "after run without measurement",
+                "--before-count",
+                "1",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    omitted_export = json.loads(capsys.readouterr().out)
+    assert "candidate_count" not in omitted_export["after"]
+
+    assert cli.main(["learn", "replay", "compare", zero_export["replay_id"], "--target", str(tmp_path), "--json"]) == 0
+    zero_compare = json.loads(capsys.readouterr().out)
+    assert zero_compare["outcome"] == "improved"
+    assert zero_compare["candidate_delta"] == -1
+
+    assert (
+        cli.main(["learn", "replay", "compare", omitted_export["replay_id"], "--target", str(tmp_path), "--json"]) == 0
+    )
+    omitted_compare = json.loads(capsys.readouterr().out)
+    assert omitted_compare["outcome"] == "unknown"
+    assert omitted_compare["candidate_delta"] is None
+
+
 def test_tool_pack_and_sync_plan(tmp_path, capsys):
     assert tools_cmd.init(target=tmp_path, update_gitignore=False) == 0
     capsys.readouterr()
