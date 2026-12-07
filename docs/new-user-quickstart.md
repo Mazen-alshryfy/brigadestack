@@ -152,6 +152,40 @@ Usually local-only:
 
 To run a local Hub, see [Try the Fleet Hub on Linux](fleet-hub-linux-quickstart.md).
 
+## Try A Disposable Memory Search
+
+You can test `brigade memory search --target` locally with a single synthetic card—no Hub, network access, or model credentials needed:
+
+```bash
+tmp_dir="$(mktemp -d)"
+mkdir -p "$tmp_dir/memory/cards"
+cat <<'EOF' > "$tmp_dir/memory/cards/networking.md"
+---
+title: Networking
+tags: ['vlan']
+---
+Check vlan trunking notes before changing switch ports.
+EOF
+brigade memory search vlan --target "$tmp_dir" --json
+rm -rf "$tmp_dir"
+```
+
+Expected fields in the JSON output (`match_count: 1`, `title: "Networking"`):
+
+```json
+{
+  "match_count": 1,
+  "matches": [
+    {
+      "card_id": "networking",
+      "path": "memory/cards/networking.md",
+      "title": "Networking"
+    }
+  ],
+  "query": "vlan"
+}
+```
+
 ## If Quickstart Fails
 
 First collect the compact report:
