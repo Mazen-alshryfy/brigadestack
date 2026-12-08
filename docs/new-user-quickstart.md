@@ -59,15 +59,21 @@ On Windows PowerShell with a development install (`python -m venv .venv`, `.\.ve
 ```powershell
 $target = Join-Path $env:TEMP ("brigade quickstart " + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $target -ErrorAction Stop | Out-Null
-git init "$target" | Out-Null
-$report = brigade operator quickstart --target "$target" --harnesses codex --dry-run --json | ConvertFrom-Json
-[PSCustomObject]@{
-  dry_run     = $report.dry_run
-  status      = $report.status
-  has_brigade = Test-Path (Join-Path "$target" ".brigade")
-  has_codex   = Test-Path (Join-Path "$target" ".codex")
+try {
+    git init "$target" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "git init failed" }
+    $report = brigade operator quickstart --target "$target" --harnesses codex --dry-run --json
+    if ($LASTEXITCODE -ne 0) { throw "quickstart preview failed" }
+    $report = $report | ConvertFrom-Json -ErrorAction Stop
+    [PSCustomObject]@{
+      dry_run     = $report.dry_run
+      status      = $report.status
+      has_brigade = Test-Path (Join-Path "$target" ".brigade")
+      has_codex   = Test-Path (Join-Path "$target" ".codex")
+    }
+} finally {
+    Remove-Item -LiteralPath $target -Recurse -Force
 }
-Remove-Item -LiteralPath $target -Recurse -Force
 ```
 
 Expected preview summary (`dry_run: true`, `status: ok`, and neither directory created):
