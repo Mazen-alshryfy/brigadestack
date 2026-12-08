@@ -57,7 +57,8 @@ brigade operator quickstart --target ./my-repo --harnesses codex,claude,opencode
 On Windows PowerShell with a development install (`python -m venv .venv`, `.\.venv\Scripts\Activate.ps1`, `pip install -e ".[dev]"`), you can preview against a disposable Git repo whose path contains a space by quoting the target:
 
 ```powershell
-$target = Join-Path $env:TEMP "brigade quickstart test"
+$target = Join-Path $env:TEMP ("brigade quickstart " + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $target -ErrorAction Stop | Out-Null
 git init "$target" | Out-Null
 $report = brigade operator quickstart --target "$target" --harnesses codex --dry-run --json | ConvertFrom-Json
 [PSCustomObject]@{
@@ -66,7 +67,7 @@ $report = brigade operator quickstart --target "$target" --harnesses codex --dry
   has_brigade = Test-Path (Join-Path "$target" ".brigade")
   has_codex   = Test-Path (Join-Path "$target" ".codex")
 }
-Remove-Item -Recurse -Force "$target"
+Remove-Item -LiteralPath $target -Recurse -Force
 ```
 
 Expected preview summary (`dry_run: true`, `status: ok`, and neither directory created):
